@@ -54,7 +54,7 @@ class NightplayerManager extends IManager {
 
         const managerVideo = body;
         const uuid = managerVideo.uuid;
-      
+
         console.log(`Download started uuid=${uuid}`);
         console.log(managerVideo);
 
@@ -86,14 +86,70 @@ class NightplayerManager extends IManager {
         return managerVideo;
     }
 
+    /**
+     * Follow one video. All callers share a single /api/events connection (it carries every
+     * active download); each only receives the events for its own video. Return false from
+     * onEvent to stop following. The promise resolves when you stop, or when the server closes
+     * the stream (it does so once nothing is downloading any more), and rejects if the
+     * connection fails. A later call opens a new connection if the previous one has closed.
+     */
     async eventStream(managerVideo, onEvent) {
         this.assertReady();
-        if (!managerVideo.links.events) {
-            console.log('No event stream found.');
-            return; // no event stream found
+        if (managerVideo.status !== 'queued' && managerVideo.status !== 'downloading') {
+            console.log('Video is not downloading, no events to follow.');
+            return; // not active, so it would not be streamed
         }
 
-        const { response } = await api('GET', managerVideo.links.events, { raw: true, headers: { accept: 'text/event-stream' } });
+        return new Promise((resolve, reject) => {
+            this._listeners ??= new Map(); // uuid -> Set<{ onEvent, resolve, reject }>
+            let set = this._listeners.get(managerVideo.uuid);
+            if (!set) this._listeners.set(managerVideo.uuid, set = new Set());
+            set.add({ onEvent, resolve, reject });
+            this._ensureStream();
+        });
+    }
+
+    _ensureStream() {
+        if (this._streaming) return; // already connected; the new listener just joins it
+        this._streaming = true;
+        this._pump()
+            .then(() => this._finishListeners())
+            .catch((err) => this._finishListeners(err))
+            .finally(() => { this._streaming = false; });
+    }
+
+    /** Resolve (or reject, with err) every waiting listener and forget them. */
+    _finishListeners(err) {
+        const all = [...(this._listeners?.values() ?? [])].flatMap((set) => [...set]);
+        this._listeners?.clear();
+        for (const l of all) err ? l.reject(err) : l.resolve();
+    }
+
+    _listenerCount() {
+        let n = 0;
+        for (const set of this._listeners.values()) n += set.size;
+        return n;
+    }
+
+    /** Hand one event to the listeners of its video; drop those that return false. */
+    _dispatch(ev, payload) {
+        const set = this._listeners.get(payload.uuid);
+        if (!set) return; // another video nobody follows, or the final `idle`
+        for (const l of [...set]) {
+            let keep;
+            try { keep = l.onEvent(ev, payload); } catch (err) { console.error(err); keep = false; }
+            if (keep === false) {
+                set.delete(l);
+                l.resolve();
+            }
+        }
+        if (set.size === 0) this._listeners.delete(payload.uuid);
+    }
+
+    /** The one connection to /api/events; returns when it ends or nobody is listening. */
+    async _pump() {
+        const { response } = await api('GET', '/api/events', { raw: true, headers: { accept: 'text/event-stream' } });
+        if (!response.ok) throw new Error(`${response.status} API error`);
 
         const reader = response.body.getReader();
         const dec = new TextDecoder();
@@ -108,7 +164,9 @@ class NightplayerManager extends IManager {
                 buf = buf.slice(i + 2);
                 const ev = /^event: (.+)$/m.exec(block)?.[1];
                 const data = /^data: (.+)$/m.exec(block)?.[1];
-                if (ev && data && onEvent(ev, JSON.parse(data)) === false) { await reader.cancel(); return; }
+                if (!ev || !data) continue;
+                this._dispatch(ev, JSON.parse(data));
+                if (this._listenerCount() === 0) { await reader.cancel(); return; } // nobody left: disconnect
             }
         }
     }
@@ -126,7 +184,7 @@ class NightplayerManager extends IManager {
             throw new Error('Error deleting video');
         }
     }
-    
+
 };
 
 export default NightplayerManager;

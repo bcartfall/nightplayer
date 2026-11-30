@@ -2,6 +2,7 @@
   "name": "nightplayer",
   "version": "1.0.2",
   "isElectron": false,
+  "isTauri": false,
   "private": true,
   "main": "public/electron.js",
   "homepage": ".",

@@ -29,6 +29,7 @@ import { setManager, getManager } from './manager/Manager';
 import TwitchAPI from './models/TwitchAPI';
 import Video, { VIDEO_SCHEMA_VERSION } from './models/Video';
 import AppContextMenu from './components/AppContextMenu';
+import { openExternal } from './utils/tauri';
 
 // const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -381,7 +382,7 @@ export default function App(props) {
     async (video) => {
       const { stream } = await video.getYtpUrl(settings);
       if (stream) {
-        window.open(stream, "_blank");
+        openExternal(stream);
       } else {
         console.error("Error getting url");
       }
@@ -503,7 +504,7 @@ export default function App(props) {
 
   return (
     <ThemeProvider theme={darkTheme}>
-      <LayoutContext.Provider value={{ title, setTitle, error, setError, snack, setSnack, }}>
+      <LayoutContext.Provider value={{ title, setTitle, error, setError, snack, setSnack, pasteUrl: onPasteUrl, }}>
         <VideosContext.Provider value={{ videos, settings, addVideoUrl, saveVideo, changeVideoOrder, removeVideo, restoreVideo, downloadVideo, openDownloadedVideo, deleteDownloadedVideo, loading, updateLastAction, autoplayRef, }}>
           <CssBaseline />
           <div className="app" id="app" onDrop={onDrop} onDragEnter={onDragEnter} onDragOver={(e) => e.preventDefault()} onDragLeave={onDragLeave} onMouseMove={onMouseMove} onKeyUp={onKeyUp} onClick={onClick} onContextMenu={handleContextMenu}>

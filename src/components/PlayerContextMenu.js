@@ -15,6 +15,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import VideosContext from '../contexts/VideosContext';
 import LayoutContext from '../contexts/LayoutContext';
 import PlayerContext from '../contexts/PlayerContext';
+import { copyToClipboard } from '../utils/tauri';
 
 export default function PlayerContextMenu({ contextMenu, onClose }) {
   const { saveVideo, } = useContext(VideosContext);
@@ -34,7 +35,7 @@ export default function PlayerContextMenu({ contextMenu, onClose }) {
 
   const onCopyAtTime = useCallback(() => {
     let url = video.getUrlAtTime();
-    navigator.clipboard.writeText(url);
+    copyToClipboard(url).catch((err) => console.error('Copy failed', err));
 
     let snack = {
       open: true,
@@ -50,7 +51,7 @@ export default function PlayerContextMenu({ contextMenu, onClose }) {
 
   const onCopy = useCallback(() => {
     let url = video.url;
-    navigator.clipboard.writeText(url);
+    copyToClipboard(url).catch((err) => console.error('Copy failed', err));
 
     let snack = {
       open: true,
