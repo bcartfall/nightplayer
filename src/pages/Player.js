@@ -106,6 +106,9 @@ const ProgressBar = memo(function ProgressBar({
   played, buffered, duration, progressBarRef, onProgressClick, formatTime,
   previewRef, thumbRef, previewTimeRef, onHoverStart, onHover, onHoverEnd,
 }) {
+  // Tracking zone: while the mouse is over the bar it grows upwards to cover the whole storyboard
+  // preview area, so the pointer can be anywhere in it to scrub (horizontal position = time).
+  const zoneRef = useRef(null);
   return (
     <>
       {/* Progress bar */}
@@ -120,10 +123,33 @@ const ProgressBar = memo(function ProgressBar({
           cursor: 'pointer',
           marginBottom: '8px',
         }}
-        onMouseEnter={(e) => { e.currentTarget.style.height = '8px'; e.currentTarget.style.top = '2px'; onHoverStart(); }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.height = '8px'; e.currentTarget.style.top = '2px';
+          if (zoneRef.current) zoneRef.current.style.display = 'block';
+          onHoverStart();
+        }}
         onMouseMove={onHover}
-        onMouseLeave={(e) => { e.currentTarget.style.height = '4px'; e.currentTarget.style.top = '0px'; onHoverEnd(); }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.height = '4px'; e.currentTarget.style.top = '0px';
+          if (zoneRef.current) zoneRef.current.style.display = 'none';
+          onHoverEnd();
+        }}
       >
+        {/* Tracking zone covering the preview area + bar; hidden until hovered */}
+        <div
+          ref={zoneRef}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '-8px',
+            height: '250px',
+            display: 'none',
+            background: 'rgba(0,0,0,0.4)',
+            borderRadius: '4px',
+            cursor: 'pointer',
+          }}
+        />
         {/* Storyboard preview (hidden until the mouse is over the bar and the storyboard has loaded) */}
         <div
           ref={previewRef}
