@@ -10,6 +10,7 @@ import { getDatabase } from '../database/Database';
 
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
+import { externalLinkClick } from '../utils/tauri';
 
 const Transition = React.forwardRef(function Transition(props, ref) {
   return <Slide direction="up" ref={ref} {...props} />;
@@ -40,7 +41,7 @@ export default function LogDialog({video, onClose}) {
 
         let data = '';
         if (action === 'create') {
-          data = (<a href={log.data.url} target="_blank" rel="noreferrer">{log.data.url}</a>);
+          data = (<a href={log.data.url} target="_blank" rel="noreferrer" onClick={(e) => externalLinkClick(e, log.data.url)}>{log.data.url}</a>);
         } else {
           // parse time
           const p = log.data.position;
