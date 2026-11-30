@@ -22,6 +22,7 @@ import VideosContext from '../contexts/VideosContext';
 import LayoutContext from '../contexts/LayoutContext';
 import PlayerContext from '../contexts/PlayerContext';
 import TwitchBroadcastsDialog from './TwitchBroadcastsDialog';
+import { copyToClipboard } from '../utils/tauri';
 
 export default function VideoContextMenu({ video, contextMenu, onClose, currentVideo, setCurrentVideo, }) {
   const { removeVideo, restoreVideo, saveVideo, changeVideoOrder, videos, settings, downloadVideo, openDownloadedVideo, deleteDownloadedVideo, } = useContext(VideosContext);
@@ -42,7 +43,7 @@ export default function VideoContextMenu({ video, contextMenu, onClose, currentV
 
   const onCopyAtTime = useCallback(() => {
     let url = video.getUrlAtTime();
-    navigator.clipboard.writeText(url);
+    copyToClipboard(url).catch((err) => console.error('Copy failed', err));
 
     let snack = {
       open: true,
@@ -58,7 +59,7 @@ export default function VideoContextMenu({ video, contextMenu, onClose, currentV
 
   const onCopy = useCallback(() => {
     let url = video.url;
-    navigator.clipboard.writeText(url);
+    copyToClipboard(url).catch((err) => console.error('Copy failed', err));
 
     let snack = {
       open: true,

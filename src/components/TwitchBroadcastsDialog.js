@@ -12,6 +12,7 @@ import {
 import AddLinkIcon from '@mui/icons-material/AddLink';
 
 import TwitchAPI from '../models/TwitchAPI';
+import { externalLinkClick } from '../utils/tauri';
 
 const VIDEOS_URL = 'https://api.twitch.tv/helix/videos';
 const PAGE_SIZE = 100; // Helix maximum
@@ -168,6 +169,7 @@ export default function TwitchBroadcastsDialog({ open, video, onClose, onAdd, })
                   component="a"
                   href={vod.url}
                   target="_blank"
+                  onClick={(e) => externalLinkClick(e, vod.url)}
                   rel="noopener noreferrer"
                   sx={{ p: 1.5, pr: 12 }}
                 >
