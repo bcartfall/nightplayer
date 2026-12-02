@@ -20,11 +20,27 @@ const humanFileSize = (size) => {
   return (size / Math.pow(1024, i)).toFixed(2) + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i];
 };
 
+const formatEta = (sec) => {
+  if (sec == null || !Number.isFinite(sec)) return null;
+  const s = Math.round(sec);
+  if (s < 60) return `${s}s left`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s left`;
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m left`;
+};
+
 const speedChipValue = (video) => {
+  let speed = '';
   if (video.ytdlpSpeed && video.ytdlpSpeed > 0) {
-    return humanFileSize(video.ytdlpSpeed) + '/s'
+    speed = humanFileSize(video.ytdlpSpeed) + '/s'
   } else {
-    return video.ytdlpStatus ?? 'Unknown';
+    speed = video.ytdlpStatus ?? 'Unknown';
+  }
+
+  let eta = formatEta(video.ytdlpEta);
+  if (eta) {
+    return `${speed} · ${eta}`;
+  } else {
+    return speed;
   }
 };
 

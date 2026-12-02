@@ -305,7 +305,7 @@ class Video {
             return;
         }
 
-        console.log(`Reading eventStreamm. uuid=${uuid}`);
+        console.log(`Reading eventStreamm.`);
 
         await getManager().eventStream(managerVideo, (ev, v) => {
             if (ev === 'deleted') return false;
@@ -313,9 +313,11 @@ class Video {
             this.ytdlpProgress = v.percent * 0.01;
             this.ytdlpSpeed = v.speed;
             this.ytdlpStatus = v.status;
+            this.ytdlpEta = v.eta;
 
             return ev !== 'done';
           });
+
         console.log(`Stream completed. uuid=${uuid}`);
 
         this.ytdlpComplete = 1;
